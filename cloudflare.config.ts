@@ -4,9 +4,9 @@ export default defineConfig({
   
 	worker: defineWorker({
 		name: "pawprints",
-		entrypoint: "vinext/server/fetch-handler",
-
     
+		entrypoint: "vinext/server/fetch-handler",
+    compatibilityFlags: ["nodejs_compat_populate_process_env"],
 		compatibilityDate: "2026-12-17",
 		assets: {
 			htmlHandling: "none",
