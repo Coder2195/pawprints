@@ -17,13 +17,13 @@ export const pawprintDraftValidation = type({
 export const pawprintPublishValidation = type({
 	"id?": "string",
 	title: type("10 <= string <= 256").configure({
-		problem: (ctx) =>
+		message: (ctx) =>
 			ctx.code === "minLength"
 				? "title must be at least 10 characters long"
 				: `${ctx.actual} isn't ${ctx.expected}`,
 	}),
 	description: type("50 <= string <= 10000").configure({
-		problem: (ctx) =>
+		message: (ctx) =>
 			ctx.code === "minLength"
 				? "description must be at least 50 characters long"
 				: `${ctx.actual} isn't ${ctx.expected}`,
@@ -33,14 +33,16 @@ export const pawprintPublishValidation = type({
 		.moreThanLength(0)
 		.narrow((tags, ctx) => {
 			for (const t of tags) if (TAGS_LIST.includes(t)) return true;
-			throw ctx.reject("no valid tags provided");
+			throw ctx.reject({
+        message: "no valid tags provided"
+      });
 		})
 		.pipe((tags) => {
 			const set = new Set(tags).intersection(new Set(TAGS_LIST));
 			return Array.from(set);
 		})
 		.configure({
-			problem: (ctx) =>
+			message: (ctx) =>
 				ctx.code === "minLength"
 					? "at least one tag is required"
 					: `${ctx.actual} isn't ${ctx.expected}`,
@@ -57,7 +59,7 @@ export const responsePublishValidation = type({
 	pawprintId: "string",
 	"id?": "string | undefined",
 	content: type("20 <= string <= 5000").configure({
-		problem: (ctx) =>
+		message: (ctx) =>
 			ctx.code === "minLength"
 				? "content must be at least 20 characters long"
 				: `${ctx.actual} isn't ${ctx.expected}`,

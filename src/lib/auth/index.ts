@@ -1,6 +1,6 @@
 import { APIError, betterAuth } from "better-auth";
 import { customSession } from "better-auth/plugins";
-import { db } from "../db";
+import { getDb } from "../db";
 import { users } from "../db/schema";
 
 export const auth = betterAuth({
@@ -23,6 +23,7 @@ export const auth = betterAuth({
 				});
 
 			user.email = user.email.replace("@g.rit.edu", "@rit.edu");
+      const db = getDb();
 
 			const dbUser =
 				(await db.query.users.findFirst({

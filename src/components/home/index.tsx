@@ -1,17 +1,13 @@
 "use client";
 import { BProgress } from "@bprogress/core";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useChannel } from "ably/react";
 import { AnimatePresence } from "motion/react";
 import { type FC, useEffect, useState } from "react";
-import type { AblySignPawprint } from "@/lib/ably/types";
-import { PAGE_SIZE } from "@/lib/constants";
 import {
-  type GetPawprintsInput,
-  type GetPawprintsResultItem,
-  orpc,
+    type GetPawprintsInput,
+    type GetPawprintsResultItem,
+    orpc,
 } from "@/lib/rpc";
-import { queryClient } from "@/lib/utils";
 import Banner from "./banner";
 import PawprintCard from "./card";
 import CreatePawprint from "./create";
@@ -74,27 +70,6 @@ const HomePage: FC = () => {
 		isFetchingNextPage,
 	} = useInfiniteQuery(infiniteOptions);
 
-	useChannel("signatures", (message) => {
-		const { id } = message.data as AblySignPawprint;
-		console.log("Received signature update for pawprint", id);
-
-		if (!data) return;
-
-		const newData = {
-			...data,
-			pages: data.pages.map((page) => ({
-				...page,
-				pawprints: page.pawprints.map((pawprint) => ({
-					...pawprint,
-					signatures:
-						pawprint.id === id ? pawprint.signatures + 1 : pawprint.signatures,
-				})),
-			})),
-		};
-
-		queryClient.setQueryData(infiniteOptions.queryKey, newData);
-	});
-
 	useEffect(() => {
 		if (isFetchingNextPage) {
 			BProgress.start();
@@ -104,53 +79,6 @@ const HomePage: FC = () => {
 	}, [isFetchingNextPage]);
 
 	const list = data?.pages.flatMap((p) => p.pawprints || []);
-
-	useChannel("pawprints", (message) => {
-		if (!data) return;
-
-		console.log("Received pawprint creation", message);
-		const newPawprint = message.data as GetPawprintsResultItem;
-		newPawprint.completedOn =
-			newPawprint.completedOn && new Date(newPawprint.completedOn);
-		newPawprint.createdOn = new Date(newPawprint.createdOn);
-		newPawprint.expiresOn =
-			newPawprint.expiresOn && new Date(newPawprint.expiresOn);
-		newPawprint.publishedOn =
-			newPawprint.publishedOn && new Date(newPawprint.publishedOn);
-
-		const listCopy = [...data.pages.flatMap((p) => p.pawprints || [])];
-
-		if (input.tags && !input.tags.some((tag) => newPawprint.tags.includes(tag)))
-			return;
-
-		const publishedOn = newPawprint.publishedOn || new Date();
-
-		if (input.before && input.before < publishedOn) return;
-
-		if (input.after && input.after > publishedOn) return;
-
-		let search = input.search?.toLocaleLowerCase();
-		if (search === "") search = undefined;
-
-		if (
-			search &&
-			!newPawprint.title.toLocaleLowerCase().includes(search) &&
-			!newPawprint.description.toLocaleLowerCase().includes(search)
-		)
-			return;
-
-		insertByInput(listCopy, input, newPawprint);
-
-		const newData = {
-			...data,
-			pages: data.pages.map((page, i) => ({
-				...page,
-				pawprints: listCopy.slice(i * PAGE_SIZE, (i + 1) * PAGE_SIZE),
-			})),
-		};
-
-		queryClient.setQueryData(infiniteOptions.queryKey, newData);
-	});
 
 	const hasNext = data?.pages[data.pages.length - 1]?.nextPage !== undefined;
 

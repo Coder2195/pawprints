@@ -1,17 +1,15 @@
 import { os } from "@orpc/server";
-import Ably from "ably";
 import { type } from "arktype";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { sendAblyEvent } from "../ably";
 import {
-  pawprintDraftValidation,
-  pawprintPublishValidation,
-  responseDraftValidation,
-  responsePublishValidation,
+    pawprintDraftValidation,
+    pawprintPublishValidation,
+    responseDraftValidation,
+    responsePublishValidation,
 } from "../arktype";
 import { getServerSession } from "../auth/session";
 import { PAGE_SIZE, SORTABLE_FIELDS_LIST } from "../constants";
-import { db } from "../db";
+import { getDb } from "../db";
 import { pawprints, responses, signatures, users } from "../db/schema";
 
 const pub = os
@@ -104,20 +102,6 @@ const adminRequired = sessionRequired.use(
 	},
 );
 
-export const getAblySubscribeToken = sessionRequired.handler(
-	async ({
-		context: {
-			session: {
-				user: { id },
-			},
-		},
-	}) => {
-		const ably = new Ably.Rest({ key: process.env.ABLY_SUBSCRIBE_KEY });
-
-		return await ably.auth.requestToken({ clientId: id });
-	},
-);
-
 export const getPawprints = pub
 	.input(
 		type({
@@ -135,6 +119,8 @@ export const getPawprints = pub
 	)
 	.handler(async ({ input }) => {
 		if (!input.page) input.page = 0;
+
+    const db = getDb();
 
 		const query = db.query.pawprints.findMany({
 			where: {
@@ -205,6 +191,8 @@ export const getPawprint = sessionOptional
 	.handler(async ({ input: { id }, context: { session }, errors }) => {
 		const userID = session?.user.id;
 
+    const db = getDb();
+
 		const pawprint = await db.query.pawprints.findFirst({
 			where: {
 				id,
@@ -258,6 +246,8 @@ export const getPawprintSignStatus = sessionOptional
 		const userId = session?.user?.id;
 		if (!userId) return null;
 
+    const db = getDb();
+
 		const sign = await db.query.signatures.findFirst({
 			where: {
 				pawprintId: id,
@@ -278,6 +268,8 @@ export const signPawprint = sessionRequired
 	.handler(
 		async ({ input: { id, creationId }, context: { session }, errors }) => {
 			const userId = session.user.id;
+
+      const db = getDb();
 
 			const pawprint = await db.query.pawprints.findFirst({
 				where: { id },
@@ -306,10 +298,7 @@ export const signPawprint = sessionRequired
 					.returning()
 			)[0];
 
-			await sendAblyEvent("signatures", "create", {
-				id,
-				creationId,
-			});
+			
 
 			return signature;
 		},
@@ -323,6 +312,8 @@ export const getMyPawprints = ritRequired.handler(
 			},
 		},
 	}) => {
+    const db = getDb();
+
 		return db.query.pawprints.findMany({
 			where: {
 				userId,
@@ -351,6 +342,8 @@ export const getDraftPawprints = ritRequired.handler(
 			},
 		},
 	}) => {
+    const db = getDb();
+
 		return db.query.pawprints.findMany({
 			where: {
 				userId,
@@ -369,6 +362,8 @@ export const saveDraftPawprint = ritRequired
 				user: { id: userId },
 			},
 		}) => {
+      const db = getDb();
+
 			return (
 				await db
 					.insert(pawprints)
@@ -402,6 +397,8 @@ export const editProfile = sessionRequired
 			input,
 		}) => {
 			if (!input.name) input.name = name;
+      const db = getDb();
+
 			await db.update(users).set(input).where(eq(users.email, email));
 		},
 	);
@@ -421,6 +418,8 @@ export const deleteDraftPawprint = ritRequired
 				},
 			}
 		}) => {
+      const db = getDb();
+
 			await db
 				.delete(pawprints)
 				.where(
@@ -444,6 +443,8 @@ export const publishPawprint = ritRequired
 				},
 			},
 		}) => {
+      const db = getDb();
+
 			const pawprint = {
 				...(
 					await db
@@ -466,13 +467,6 @@ export const publishPawprint = ritRequired
 				signatures: 0,
 			};
 
-			await sendAblyEvent("pawprints", "create", {
-				...pawprint,
-				author: {
-					name,
-				},
-			});
-
 			return pawprint;
 		},
 	);
@@ -492,6 +486,9 @@ export const publishResponse = adminRequired
 				...rawInput,
 				publishedOn: new Date(),
 			};
+      
+      const db = getDb();
+
 			const response = {
 				...(
 					await db
@@ -522,6 +519,8 @@ export const saveDraftResponse = ritRequired
 				user: { id: userId },
 			},
 		}) => {
+      const db = getDb();
+
 			const response = (
 				await db
 					.insert(responses)
@@ -547,6 +546,8 @@ export const getDraftResponses = adminRequired
 		}),
 	)
 	.handler(async ({ input: { pawprintId } }) => {
+    const db = getDb();
+
 		return db.query.responses.findMany({
 			where: {
 				publishedOn: { isNull: true },
@@ -573,6 +574,8 @@ export const deleteResponse = adminRequired
 		}),
 	)
 	.handler(async ({ input: { id } }) => {
+    const db = getDb();
+
 		await db.delete(responses).where(eq(responses.id, id));
 	});
 

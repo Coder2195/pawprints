@@ -1,21 +1,9 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { usePathname } from "next/navigation";
-import { type FC, type PropsWithChildren, useContext, useRef } from "react";
+import { type FC, type PropsWithChildren } from "react";
 import HomePage from "../home";
 
-const FrozenRouter: FC<PropsWithChildren> = ({ children }) => {
-	const context = useContext(LayoutRouterContext);
-	// eslint-disable-next-line react-hooks/refs
-	const frozen = useRef(context).current;
-
-	return (
-		<LayoutRouterContext.Provider value={frozen}>
-			{children}
-		</LayoutRouterContext.Provider>
-	);
-};
 
 const TransitionLayout: FC<PropsWithChildren> = ({ children }) => {
 	const pathname = usePathname();
@@ -34,7 +22,7 @@ const TransitionLayout: FC<PropsWithChildren> = ({ children }) => {
 						transition: { delay: 0.5, duration: 0.5 },
 					}}
 				>
-					<FrozenRouter>{children}</FrozenRouter>
+				{children}
 				</motion.div>
 			</AnimatePresence>
 			<AnimatePresence>

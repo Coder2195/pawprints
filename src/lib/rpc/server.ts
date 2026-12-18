@@ -4,21 +4,20 @@ import { createRouterClient, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { headers } from "next/headers";
 import {
-	deleteDraftPawprint,
-	deleteResponse,
-	editProfile,
-	getAblySubscribeToken,
-	getDraftPawprints,
-	getDraftResponses,
-	getMyPawprints,
-	getPawprint,
-	getPawprintSignStatus,
-	getPawprints,
-	publishPawprint,
-	publishResponse,
-	saveDraftPawprint,
-	saveDraftResponse,
-	signPawprint,
+    deleteDraftPawprint,
+    deleteResponse,
+    editProfile,
+    getDraftPawprints,
+    getDraftResponses,
+    getMyPawprints,
+    getPawprint,
+    getPawprintSignStatus,
+    getPawprints,
+    publishPawprint,
+    publishResponse,
+    saveDraftPawprint,
+    saveDraftResponse,
+    signPawprint,
 } from "./procedures";
 
 export const router = {
@@ -32,7 +31,6 @@ export const router = {
 	deleteDraftPawprint,
 	publishPawprint,
 	getPawprintSignStatus,
-	getAblySubscribeToken,
 	getDraftResponses,
 	saveDraftResponse,
 	publishResponse,

@@ -2,12 +2,10 @@
 import { BProgress } from "@bprogress/core";
 import { createId } from "@paralleldrive/cuid2";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useChannel } from "ably/react";
 import { type FC, useState } from "react";
 import { BiCheckCircle } from "react-icons/bi";
 import { FaCalendarTimes } from "react-icons/fa";
 import { MdFlag } from "react-icons/md";
-import type { AblySignPawprint } from "@/lib/ably/types";
 import { authClient, signIn } from "@/lib/auth/client";
 import { SIGNATURE_THRESHOLD } from "@/lib/constants";
 import { type GetPawprintResult, orpc } from "@/lib/rpc";
@@ -71,18 +69,6 @@ const SignSection: FC<{
 			},
 		}),
 	);
-
-	useChannel("signatures", (message) => {
-		const { id, creationId: messageCreationId } =
-			message.data as AblySignPawprint;
-
-		if (id === pawprint.id && messageCreationId !== creationId) {
-			setPawprint({
-				...pawprint,
-				signs: pawprint.signs + 1,
-			});
-		}
-	});
 
 	if (pawprint.completedOn)
 		return (
